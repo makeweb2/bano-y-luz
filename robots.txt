@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /bano-y-luz/admin.html
+Allow: /
+
+Sitemap: https://makeweb2.github.io/bano-y-luz/sitemap.xml

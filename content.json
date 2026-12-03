@@ -1,0 +1,131 @@
+{
+  "contacto": {
+    "telefono": "965 21 37 31",
+    "whatsapp": "34965213731",
+    "direccion": "Avinguda Benito Pérez Galdós, 38",
+    "cp_ciudad": "03004 Alicante",
+    "email_formulario": ""
+  },
+  "horario": {
+    "1": [
+      [
+        "10:00",
+        "13:30"
+      ],
+      [
+        "17:00",
+        "20:00"
+      ]
+    ],
+    "2": [
+      [
+        "10:00",
+        "13:30"
+      ],
+      [
+        "17:00",
+        "20:00"
+      ]
+    ],
+    "3": [
+      [
+        "10:00",
+        "13:30"
+      ],
+      [
+        "17:00",
+        "20:00"
+      ]
+    ],
+    "4": [
+      [
+        "10:00",
+        "13:30"
+      ],
+      [
+        "17:00",
+        "20:00"
+      ]
+    ],
+    "5": [
+      [
+        "10:00",
+        "20:00"
+      ]
+    ],
+    "6": [],
+    "0": []
+  },
+  "festivos": [
+    "2026-12-25",
+    "2027-01-01",
+    "2027-01-06"
+  ],
+  "aviso": {
+    "activo": false,
+    "texto": ""
+  },
+  "valoracion": {
+    "nota": "5,0",
+    "resenas": 27
+  },
+  "portada": {
+    "titulo": "Reformas de baños, cocinas y viviendas en Alicante",
+    "subtitulo": "Presupuesto cerrado por escrito, plazo de obra acordado y una sola persona responsable de tu reforma de principio a fin.",
+    "puntos": [
+      "Asesoramiento y materiales en nuestra exposición",
+      "Presupuesto detallado por partidas, sin compromiso",
+      "Coordinamos todos los oficios de la obra"
+    ]
+  },
+  "servicios": {
+    "bano": {
+      "precio": "Por determinar",
+      "descripcion": "Rediseñamos tu baño para ganar espacio y comodidad: distribución, instalaciones, revestimientos, mobiliario e iluminación."
+    },
+    "cocina": {
+      "precio": "Por determinar",
+      "descripcion": "Cocinas prácticas y fáciles de mantener: estudiamos distribución, almacenaje y luz antes de elegir muebles y encimera."
+    },
+    "integral": {
+      "precio": "Por determinar",
+      "descripcion": "Viviendas y apartamentos completos con un único responsable que coordina oficios, calendario y decisiones contigo."
+    },
+    "plato": {
+      "precio": "Por determinar",
+      "descripcion": "Sustituimos la bañera por un plato de ducha a medida: más espacio, más seguridad al entrar y salir y más fácil de limpiar."
+    }
+  },
+  "resenas": [
+    {
+      "nombre": "Javier M.",
+      "tipo": "Reforma integral",
+      "texto": "Nos hicieron la reforma integral de casa. Baños y cocina. Todo salió mejor que bien. Se ajustaron 100% al presupuesto que nos dieron, acabaron un día antes del plazo acordado y nos asesoraron en todo momento."
+    },
+    {
+      "nombre": "Vicente G.",
+      "tipo": "Reforma de baño",
+      "texto": "Miguel Ángel nos ha asesorado sobre cómo ganar espacio en el baño y nos ha aconsejado sobre qué materiales colocar. Resultado espectacular. Sin retrasos para terminar la reforma. Repetiré."
+    },
+    {
+      "nombre": "Pedro P.",
+      "tipo": "Tres baños y una reforma integral",
+      "texto": "Da a sus reformas un sello muy personal cuidando los detalles en la ejecución y proponiendo al cliente las mejores soluciones dada su experiencia. En nuestra familia, tres baños reformados en viviendas y una reforma integral en un apartamento así lo avalan."
+    },
+    {
+      "nombre": "Manuel P.",
+      "tipo": "Trato personal",
+      "texto": "El trato personal es la clave. Miguel siempre estuvo atento a nuestros requerimientos y necesidades, además de ofrecer calidad y buenos precios. Muy recomendable sin duda."
+    },
+    {
+      "nombre": "José Antonio Ú.",
+      "tipo": "Presupuesto ajustado",
+      "texto": "Excelentes profesionales. Solicité presupuesto y se ajustaron totalmente. Calidad, profesionalidad y atención totalmente personalizada. Recomiendo 100%."
+    },
+    {
+      "nombre": "Olav S.",
+      "tipo": "Reforma",
+      "texto": "Lo organizó todo de forma muy profesional y eficiente. Un contratista excelente; lo recomiendo sin duda. Amable, confiable y todo según lo acordado."
+    }
+  ]
+}
