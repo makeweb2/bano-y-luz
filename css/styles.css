@@ -143,13 +143,12 @@ svg { flex: none; }
 }
 .btn .i { width: 1.15em; height: 1.15em; transition: transform .25s var(--ease); }
 .btn .i-fill { width: 1.05em; height: 1.05em; }
-.btn:hover .i-arrow { transform: translateX(4px); }
 .btn-sm { padding: .7em 1.15em; font-size: .95rem; }
 .btn-lg { padding: 1.05em 1.7em; font-size: 1.05rem; }
 .btn-block { width: 100%; }
 
 .btn-primary { background: var(--accent); color: var(--ink); }
-.btn-primary:hover { background: var(--accent-hover); transform: translateY(-1px); box-shadow: 0 10px 24px -12px rgba(180, 122, 34, .8); }
+.btn-primary:hover { background: var(--accent-hover); }
 .btn-primary:active { transform: none; box-shadow: none; }
 
 .btn-secondary { background: transparent; border-color: var(--line); color: var(--ink); }
@@ -163,7 +162,6 @@ svg { flex: none; }
 
 .link-arrow { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; text-decoration: none; color: var(--ink); }
 .link-arrow .i { width: 18px; height: 18px; transition: transform .25s var(--ease); }
-.link-arrow:hover .i { transform: translateX(4px); }
 .link-quiet {
   background: none; border: 0; padding: 0; cursor: pointer;
   color: inherit; font-weight: 600;
@@ -189,11 +187,6 @@ svg { flex: none; }
 .topbar-phone:hover { color: var(--accent); }
 .status-dot { position: relative; width: 8px; height: 8px; border-radius: 50%; background: #7C8A93; }
 .is-open .status-dot { background: #3FBF7A; }
-.is-open .status-dot::after {
-  content: ""; position: absolute; inset: -4px; border-radius: 50%;
-  border: 2px solid #3FBF7A; opacity: 0; animation: pulse 2.4s var(--ease) infinite;
-}
-@keyframes pulse { 0% { transform: scale(.6); opacity: .8; } 100% { transform: scale(1.9); opacity: 0; } }
 
 .site-header {
   position: sticky; top: 0; z-index: 50;
@@ -413,7 +406,7 @@ svg { flex: none; }
   overflow: hidden;
   transition: border-color .25s, box-shadow .3s var(--ease), transform .3s var(--ease);
 }
-.service-card:hover { border-color: var(--ink); box-shadow: 0 24px 48px -28px rgba(21, 33, 43, .45); transform: translateY(-3px); }
+.service-card:hover { border-color: var(--ink); box-shadow: 0 24px 48px -28px rgba(21, 33, 43, .45); }
 .service-plan { padding: 22px 34px 18px; border-bottom: 1px solid var(--line); background-color: var(--paper); }
 .service-body { display: flex; flex-direction: column; flex: 1; padding: 28px 30px 26px; }
 .service-body h3 { font-size: clamp(1.35rem, 2vw, 1.65rem); }
@@ -426,7 +419,6 @@ svg { flex: none; }
 .service-body p + .service-foot { margin-top: 24px; }
 .price-tag { font-size: .92rem; color: var(--muted); }
 .price-tag strong { color: var(--ink); }
-.service-card:hover .link-arrow .i { transform: translateX(4px); }
 .services-extra { margin-top: 28px; color: var(--muted); }
 .services-extra a { color: var(--ink); font-weight: 700; }
 
@@ -643,12 +635,11 @@ svg { flex: none; }
   text-decoration: none; color: inherit;
   transition: border-color .25s, transform .3s var(--ease);
 }
-.other-card:hover { border-color: var(--ink); transform: translateY(-2px); }
+.other-card:hover { border-color: var(--ink); }
 .other-card > .i:first-child { width: 48px; height: 48px; padding: 11px; background: var(--blue-soft); color: var(--blue); stroke-width: 1.5; }
 .other-card strong { display: block; font-size: 1.08rem; font-stretch: 88%; }
 .other-card small { color: var(--muted); }
 .other-card .i-arrow { width: 18px; height: 18px; margin-left: auto; transition: transform .25s var(--ease); }
-.other-card:hover .i-arrow { transform: translateX(4px); }
 
 /* =========================================================
    FAQ
@@ -827,3 +818,59 @@ svg { flex: none; }
   .final-ctas .btn { width: 100%; }
   .reviews-head { gap: 20px; }
 }
+
+/* =========================================================
+   v2.2: microanimaciones (sin efectos de cursor)
+   ========================================================= */
+/* Línea de latón de los títulos: crece al aparecer la sección */
+.js-anim .section-title::before { transform: scaleX(0); transform-origin: left; transition: transform .8s var(--ease) .2s; }
+.js-anim .is-in .section-title::before,
+.js-anim .section-title.is-in::before { transform: scaleX(1); }
+
+/* Barra de progreso del paso 1: se llena según se completa */
+.qf-progress-bars span { position: relative; overflow: hidden; }
+.qf-progress-bars span.is-active { background: var(--line); --p: 1; }
+.qf-progress-bars span::after {
+  content: ""; position: absolute; inset: 0;
+  background: var(--accent);
+  transform-origin: left; transform: scaleX(var(--p, 0));
+  transition: transform .5s var(--ease);
+}
+
+/* Check verde cuando un campo está bien rellenado */
+.field[data-check] { position: relative; }
+.field[data-check]::after {
+  content: ""; position: absolute; right: 16px; top: 45px;
+  width: 6px; height: 11px;
+  border: solid var(--ok); border-width: 0 2px 2px 0;
+  transform: rotate(45deg) scale(0);
+  transition: transform .35s cubic-bezier(.34, 1.56, .64, 1);
+  pointer-events: none;
+}
+.field[data-check].is-valid::after { transform: rotate(45deg) scale(1); }
+.field[data-check].is-valid input { border-color: rgba(47, 143, 91, .55); }
+.field[data-check] input { padding-right: 38px; }
+
+/* Número del paso de la cita → check al completarlo */
+.legend-num { position: relative; transition: background-color .3s, color .2s; }
+.legend-num::after {
+  content: ""; position: absolute; left: 10.5px; top: 6.5px;
+  width: 6px; height: 11px;
+  border: solid var(--white); border-width: 0 2.2px 2.2px 0;
+  transform: rotate(45deg) scale(0);
+  transition: transform .35s cubic-bezier(.34, 1.56, .64, 1) .05s;
+}
+.field-group.is-complete .legend-num { color: transparent; }
+.field-group.is-complete .legend-num::after { transform: rotate(45deg) scale(1); }
+
+/* Palabras que suben (titular y CTA final) */
+.split .w { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .1em; margin-bottom: -.1em; }
+.split .w > span { display: inline-block; }
+
+/* Mapa: aparece suave al cargarse */
+.map-frame iframe { opacity: 0; transition: opacity .6s ease; }
+.map-frame iframe.is-loaded { opacity: 1; }
+
+/* Resumen de la cita: transición de color al actualizarse */
+.booking-summary { transition: background-color .9s ease; }
+.booking-summary.is-flash { background-color: var(--accent-soft); transition: none; }

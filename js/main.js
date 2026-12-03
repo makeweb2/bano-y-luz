@@ -310,10 +310,15 @@
       const d = getData();
       updateProgress(d);
       if (!d.service && !d.date) { summary.textContent = 'Elige reforma, día y hora para ver el resumen de tu cita.'; return; }
+      const before = summary.innerHTML;
       const parts = [d.service ? `<strong>${escapeHtml(d.service)}</strong>` : 'reforma sin elegir', d.place === 'home' ? 'visita en tu casa' : 'en la exposición'];
       if (d.date) parts.push(`el <strong>${longDate(dateFromKey(d.date))}</strong>`);
       if (d.time) parts.push(`a las <strong>${d.time}</strong>`);
       summary.innerHTML = `Tu cita: ${parts.join(', ')}.`;
+      if (summary.innerHTML !== before && !reduceMotion) {
+        summary.classList.add('is-flash');
+        requestAnimationFrame(() => requestAnimationFrame(() => summary.classList.remove('is-flash')));
+      }
     }
 
     function setError(name, on) {
@@ -460,6 +465,7 @@
         if (data.name) form.elements.name.value = data.name;
         if (data.phone) form.elements.phone.value = data.phone;
         if (data.consent) form.elements.consent.checked = true;
+        ['name', 'phone'].forEach((n) => form.elements[n].dispatchEvent(new Event('input', { bubbles: true })));
         if (data.name) {
           $('[data-booking-hello-text]', form).innerHTML =
             `<strong>Gracias, ${escapeHtml(data.name.split(' ')[0])}.</strong> Ya tenemos tus datos${data.service ? ` y el tipo de reforma (${escapeHtml(data.service.toLowerCase())})` : ''}. Solo falta elegir cuándo quieres la visita.`;
@@ -518,6 +524,17 @@
       return true;
     };
 
+    const bars = $$('.qf-progress-bars span', qf);
+    const stepLabel = $('.qf-progress', qf).lastChild;
+    const progress = () => {
+      const d = read();
+      const done = [!!d.service, d.name.length > 1, phoneOk(d.phone), d.consent].filter(Boolean).length;
+      bars[0]?.style.setProperty('--p', Math.max(0.12, done / 4));
+    };
+    qf.addEventListener('input', progress);
+    qf.addEventListener('change', progress);
+    progress();
+
     qf.addEventListener('input', (e) => setError(e.target.name, false));
     qf.addEventListener('change', (e) => {
       setError(e.target.name, false);
@@ -531,6 +548,8 @@
       if (!validate(d, true)) return;
       track('quick_form_to_booking', { service: d.service });
       sendCopy({ tipo: 'consulta-paso-1', ...d, pagina: location.pathname });
+      bars[1]?.style.setProperty('--p', 1);
+      if (stepLabel) stepLabel.textContent = 'Paso 2 de 2';
       if (bookingApi) bookingApi.prefill(d);
       else location.href = './#cita';
     });
@@ -581,19 +600,112 @@
     gsap.to(obj, { v: target, duration: 1.4, ease: 'power3.out', onUpdate: () => { el.textContent = out(); } });
   }
 
+  /* Divide un texto en palabras para animarlas (mantiene el texto accesible) */
+  function splitWords(el) {
+    const text = el.textContent.trim().replace(/\s+/g, ' ');
+    el.setAttribute('aria-label', text);
+    el.classList.add('split');
+    el.innerHTML = text.split(' ').map((w) => `<span class="w" aria-hidden="true"><span>${w.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))}</span></span>`).join(' ');
+    return $$('.w > span', el);
+  }
+
+  /* Prepara un icono de línea para dibujarse */
+  function prepareIcon(svg) {
+    const shapes = $$('path, rect, circle, ellipse, line, polyline', svg);
+    shapes.forEach((s) => {
+      const len = Math.ceil(s.getTotalLength ? s.getTotalLength() : 40) || 40;
+      gsap.set(s, { strokeDasharray: len, strokeDashoffset: len });
+    });
+    return shapes;
+  }
+
+  function microAnimations() {
+    const once = (trigger, fn, start = 'top 88%') => ScrollTrigger.create({ trigger, start, once: true, onEnter: fn });
+
+    // Iconos de línea que se dibujan al aparecer
+    $$('.why-item > .i, .partida h3 .i, .booking-perks .i, .factors .i, .other-card > .i:first-child, .sub-menu .i').forEach((svg) => {
+      if (svg.closest('.sub-menu')) return;
+      const shapes = prepareIcon(svg);
+      once(svg, () => gsap.to(shapes, { strokeDashoffset: 0, duration: 0.8, stagger: 0.1, delay: 0.25, ease: 'power2.out' }), 'top 92%');
+    });
+
+    // Estrellas y comillas de las reseñas
+    $$('.review').forEach((card) => {
+      const stars = $$('.star', card);
+      const mark = $('.review-quote-mark', card);
+      gsap.set(stars, { scale: 0 });
+      if (mark) gsap.set(mark, { scale: 0.4, rotate: -20, opacity: 0 });
+      once(card, () => {
+        gsap.to(stars, { scale: 1, duration: 0.4, stagger: 0.06, delay: 0.3, ease: 'back.out(3)' });
+        if (mark) gsap.to(mark, { scale: 1, rotate: 0, opacity: 1, duration: 0.6, delay: 0.5, ease: 'back.out(2)' });
+      });
+    });
+    const scoreStars = $$('.score-box .star');
+    if (scoreStars.length) {
+      gsap.set(scoreStars, { scale: 0, rotate: -45 });
+      once('.score-box', () => gsap.to(scoreStars, { scale: 1, rotate: 0, duration: 0.5, stagger: 0.08, delay: 0.2, ease: 'back.out(2.5)' }));
+    }
+
+    // Banda de datos: separadores que crecen
+    $$('.trust-item').forEach((item, i) => {
+      once(item, () => gsap.fromTo(item, { borderLeftColor: 'rgba(213,218,218,0)' }, { borderLeftColor: 'rgba(213,218,218,1)', duration: 0.8, delay: i * 0.1, clearProps: 'borderLeftColor' }), 'top 95%');
+    });
+
+    // Fila de hoy en el horario: se ilumina
+    const today = $('.hours tr.is-today');
+    if (today) once(today, () => gsap.fromTo(today, { backgroundColor: 'rgba(244,234,217,0)' }, { backgroundColor: 'rgba(244,234,217,1)', duration: 1, delay: 0.4, clearProps: 'backgroundColor' }));
+
+    // Chincheta del mapa: cae y rebota
+    const pin = $('.map-pin');
+    if (pin) {
+      gsap.set(pin, { y: -36, opacity: 0 });
+      once(pin, () => gsap.to(pin, { y: 0, opacity: 1, duration: 0.9, ease: 'bounce.out', delay: 0.2 }));
+    }
+
+    // Planos de las tarjetas: el precio aparece cuando acaba el dibujo
+    $$('.service-card').forEach((card) => {
+      const foot = $('.service-foot', card);
+      gsap.set(foot, { opacity: 0, y: 8 });
+      once(card, () => gsap.to(foot, { opacity: 1, y: 0, duration: 0.5, delay: 1.1, ease: 'power2.out' }));
+    });
+
+    // CTA final: palabras que suben
+    const finalTitle = $('.final-cta h2');
+    if (finalTitle) {
+      const words = splitWords(finalTitle);
+      gsap.set(words, { yPercent: 110 });
+      once(finalTitle, () => gsap.to(words, { yPercent: 0, duration: 0.8, stagger: 0.07, ease: 'power4.out', delay: 0.15 }), 'top 90%');
+    }
+  }
+
   function initAnimations() {
     if (!animate) return;
     gsap.registerPlugin(ScrollTrigger);
+    document.documentElement.classList.add('js-anim');
+
+    // El rótulo del logo "se enciende" al cargar
+    const logo = $('.site-header .brand-sign');
+    if (logo) {
+      gsap.fromTo(logo, { opacity: 0.35 }, { opacity: 1, duration: 0.06, repeat: 5, yoyo: true, ease: 'none', delay: 0.2, onComplete: () => gsap.set(logo, { clearProps: 'opacity' }) });
+    }
 
     /* --- Hero: el plano se dibuja y entra el contenido --- */
     const heroPlan = $('.hero-plan');
     if (heroPlan) { prepareDraw(heroPlan); drawPlan(heroPlan, { duration: 2.4, delay: 0.1 }); }
+    const heroTitle = $('.hero h1');
+    const heroWords = heroTitle ? splitWords(heroTitle) : [];
+    heroTitle?.removeAttribute('data-hero-item');
+    gsap.set(heroWords, { yPercent: 110 });
+    const heroChecks = $$('.hero-checks .i');
+    const heroCheckShapes = heroChecks.flatMap((svg) => prepareIcon(svg));
     gsap.set('[data-hero-item]', { opacity: 0, y: 22 });
     gsap.set('[data-hero-card]', { opacity: 0, y: 30 });
     gsap.timeline({ defaults: { ease: 'power3.out' }, delay: 0.1 })
       .to('[data-hero-item]', { opacity: 1, y: 0, duration: 0.8, stagger: 0.09 })
       .to('[data-hero-card]', { opacity: 1, y: 0, duration: 0.9 }, 0.25)
+      .to(heroWords, { yPercent: 0, duration: 0.85, stagger: 0.05, ease: 'power4.out' }, 0.05)
       .from('.hero-checks li', { opacity: 0, x: -10, duration: 0.4, stagger: 0.07 }, 0.5)
+      .to(heroCheckShapes, { strokeDashoffset: 0, duration: 0.45, stagger: 0.12, ease: 'power2.out' }, 0.7)
       .from('.hero .stars .star', { scale: 0, duration: 0.35, stagger: 0.05, ease: 'back.out(3)' }, 0.8);
 
     /* --- Planos de tarjetas y paneles: se dibujan al aparecer --- */
@@ -607,8 +719,13 @@
     gsap.set('[data-reveal]', { opacity: 0, y: 26 });
     ScrollTrigger.batch('[data-reveal]', {
       start: 'top 88%', once: true,
-      onEnter: (batch) => gsap.to(batch, { opacity: 1, y: 0, duration: 0.75, stagger: 0.08, ease: 'power3.out', clearProps: 'transform' })
+      onEnter: (batch) => {
+        batch.forEach((el) => el.classList.add('is-in'));
+        gsap.to(batch, { opacity: 1, y: 0, duration: 0.75, stagger: 0.08, ease: 'power3.out', clearProps: 'transform' });
+      }
     });
+
+    microAnimations();
 
     /* --- Contadores --- */
     $$('[data-count-to]').forEach((el) => ScrollTrigger.create({ trigger: el, start: 'top 90%', once: true, onEnter: () => countUp(el) }));
@@ -617,7 +734,11 @@
     const steps = $$('.step');
     const fill = $('[data-steps-fill]');
     if (steps.length && fill) {
-      const light = (p) => steps.forEach((s, i) => s.classList.toggle('is-lit', p >= i / (steps.length - 1) - 0.02));
+      const light = (p) => steps.forEach((s, i) => {
+        const on = p >= i / (steps.length - 1) - 0.02;
+        if (on && !s.classList.contains('is-lit')) gsap.fromTo($('.step-num', s), { scale: 0.8 }, { scale: 1, duration: 0.5, ease: 'back.out(3)' });
+        s.classList.toggle('is-lit', on);
+      });
       const mm = gsap.matchMedia();
       mm.add('(min-width: 761px)', () => {
         gsap.fromTo(fill, { scaleX: 0, scaleY: 1 }, { scaleX: 1, ease: 'none', scrollTrigger: { trigger: '[data-steps]', start: 'top 75%', end: 'bottom 55%', scrub: 0.6, onUpdate: (st) => light(st.progress) } });
@@ -761,6 +882,7 @@
       iframe.title = 'Mapa de la exposición de Baño y Luz';
       iframe.referrerPolicy = 'no-referrer-when-downgrade';
       iframe.src = `https://www.google.com/maps?q=${encodeURIComponent(CONFIG.address)}&z=16&output=embed`;
+      iframe.addEventListener('load', () => iframe.classList.add('is-loaded'));
       frame.appendChild(iframe);
       $('.map-facade', frame).hidden = true;
     }));
@@ -776,6 +898,17 @@
   initHeader();
   initFaq();
   initMap();
+
+  // Check verde en los campos bien rellenados
+  const validators = { 'q-name': (v) => v.trim().length > 1, name: (v) => v.trim().length > 1, 'q-phone': phoneOk, phone: phoneOk, address: (v) => v.trim().length > 3 };
+  Object.entries(validators).forEach(([n, ok]) => $$(`input[name="${n}"]`).forEach((input) => {
+    const field = input.closest('.field');
+    if (!field) return;
+    field.dataset.check = '';
+    const update = () => field.classList.toggle('is-valid', ok(input.value));
+    input.addEventListener('input', update);
+    update();
+  }));
   loadContent().then((content) => {
     applyContent(content);
     initOpenStatus();
