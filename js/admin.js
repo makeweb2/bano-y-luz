@@ -84,8 +84,8 @@
   }
 
   /* ---------- GitHub ---------- */
-  async function gh(method, body) {
-    const url = `https://api.github.com/repos/${state.repo}/contents/${FILE}${method === 'GET' ? `?ref=${BRANCH}` : ''}`;
+  async function gh(method, body, file = FILE) {
+    const url = `https://api.github.com/repos/${state.repo}/contents/${file}${method === 'GET' ? `?ref=${BRANCH}&t=${Date.now()}` : ''}`;
     const res = await fetch(url, {
       method,
       cache: 'no-store',
@@ -104,11 +104,6 @@
     const data = await gh('GET');
     state.sha = data.sha;
     return JSON.parse(b64dec(data.content));
-  }
-  async function loadLocal() {
-    const res = await fetch(`${FILE}?t=${Date.now()}`, { cache: 'no-store' });
-    if (!res.ok) throw new Error('No se pudo leer content.json');
-    return res.json();
   }
   const ghMessage = (e) => ({
     401: 'La clave no es válida o ha caducado. Genera una nueva en GitHub.',
@@ -139,33 +134,66 @@
   const loginForm = $('[data-login-form]');
   const loginError = $('[data-login-error]');
 
+  // La clave de GitHub se guarda cifrada con la contraseña en acceso.json
+  const ACCESS_FILE = 'acceso.json';
+  const ITER = 600000;
+  let access = null;
+  let setupMode = false;
+  const toB64 = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes)));
+  const fromB64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  async function deriveKey(pass, salt, iter) {
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  }
+  async function saveAccess(pass) {
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await deriveKey(pass, salt, ITER), new TextEncoder().encode(state.token));
+    const next = { iter: ITER, salt: toB64(salt), iv: toB64(iv), data: toB64(data) };
+    let sha;
+    try { sha = (await gh('GET', null, ACCESS_FILE)).sha; } catch (e) { if (e.status !== 404) throw e; }
+    await gh('PUT', { message: 'Configurar acceso al panel', content: b64enc(JSON.stringify(next)), branch: BRANCH, ...(sha ? { sha } : {}) }, ACCESS_FILE);
+    access = next;
+  }
+  async function decryptToken(pass) {
+    const data = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(access.iv) }, await deriveKey(pass, fromB64(access.salt), access.iter), fromB64(access.data));
+    return new TextDecoder().decode(data);
+  }
+  function setMode(setup) {
+    setupMode = setup;
+    $$('[data-setup]').forEach((el) => { el.hidden = !setup; });
+    $('[data-reconfig]').hidden = setup;
+    $('[data-pass-label]').textContent = setup ? 'Contraseña que quieres usar' : 'Contraseña';
+  }
+  $('[data-reconfig]').addEventListener('click', () => { setMode(true); loginForm.token.focus(); });
+
   loginForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const token = loginForm.token.value.trim();
+    const pass = loginForm.password.value;
     const repo = loginForm.repo.value.trim() || REPO_DEFAULT;
-    if (!token) { loginError.textContent = 'Pega tu clave de acceso de GitHub.'; return; }
+    let token = loginForm.token.value.trim();
+    if (setupMode && !token) { loginError.textContent = 'Pega tu clave de acceso de GitHub.'; return; }
+    if (!pass) { loginError.textContent = 'Escribe la contraseña.'; return; }
     const btn = $('button[type="submit"]', loginForm);
     btn.disabled = true; btn.textContent = 'Conectando…';
     loginError.textContent = '';
-    Object.assign(state, { token, repo, mode: 'github' });
     try {
+      if (!setupMode) {
+        try { token = await decryptToken(pass); } catch (err) { loginError.textContent = 'Contraseña incorrecta.'; return; }
+      }
+      Object.assign(state, { token, repo, mode: 'github' });
       const content = await loadFromGitHub();
+      const first = setupMode;
+      if (first) await saveAccess(pass);
       store.set({ token, repo }, loginForm.remember.checked);
+      loginForm.token.value = loginForm.password.value = '';
+      setMode(false);
       startApp(content);
+      if (first) toast('Contraseña configurada. En 1–2 minutos podrás entrar con ella desde cualquier dispositivo.', 'ok', 10000);
     } catch (err) {
       loginError.textContent = ghMessage(err);
     } finally {
       btn.disabled = false; btn.textContent = 'Entrar al panel';
-    }
-  });
-
-  $('[data-offline]').addEventListener('click', async () => {
-    try {
-      state.mode = 'offline';
-      startApp(await loadLocal());
-      toast('Modo sin clave: cuando termines, pulsa <strong>Descargar copia</strong> y sube el archivo <em>content.json</em> al repositorio en GitHub.', 'ok', 9000);
-    } catch (e) {
-      loginError.textContent = 'No se ha podido abrir el contenido de la web.';
     }
   });
 
@@ -489,9 +517,19 @@
   /* ---------- arranque: sesión guardada ---------- */
   (async () => {
     const saved = store.get();
+    let failed = false;
+    try {
+      const r = await fetch(`${ACCESS_FILE}?t=${Date.now()}`, { cache: 'no-store' });
+      if (r.ok) access = await r.json();
+      else if (r.status !== 404) failed = true;
+    } catch (e) { failed = true; }
+    if (failed) loginError.textContent = 'No se ha podido cargar el acceso. Recarga la página.';
+    setMode(!access && !failed);
+    if (saved?.repo) loginForm.repo.value = saved.repo;
     if (!saved?.token) return;
+    // Sin contraseña configurada todavía: se rellena la clave ya guardada
+    if (setupMode) { loginForm.token.value = saved.token; return; }
     Object.assign(state, { token: saved.token, repo: saved.repo || REPO_DEFAULT, mode: 'github' });
-    loginForm.repo.value = state.repo;
     try { startApp(await loadFromGitHub()); } catch (err) { loginError.textContent = ghMessage(err); }
   })();
 })();

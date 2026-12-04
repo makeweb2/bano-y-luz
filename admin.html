@@ -32,20 +32,25 @@
         <p class="adm-muted">Desde aquí puedes cambiar el teléfono, el horario, los textos de portada, los precios, las reseñas y publicar un aviso. Los cambios se publican en la web en 1–2 minutos.</p>
 
         <form class="adm-login-form" data-login-form novalidate>
-          <div class="field">
-            <label for="a-token">Clave de acceso de GitHub</label>
-            <input id="a-token" name="token" type="password" autocomplete="current-password" placeholder="github_pat_…" required>
+          <div class="field" data-setup hidden>
+            <label for="a-token">Clave de acceso de GitHub (solo la primera vez)</label>
+            <input id="a-token" name="token" type="password" autocomplete="off" placeholder="github_pat_…">
           </div>
           <div class="field">
+            <label for="a-pass" data-pass-label>Contraseña</label>
+            <input id="a-pass" name="password" type="password" autocomplete="current-password" required>
+          </div>
+          <div class="field" data-setup hidden>
             <label for="a-repo">Repositorio</label>
             <input id="a-repo" name="repo" type="text" value="makeweb2/bano-y-luz" spellcheck="false">
           </div>
-          <label class="consent"><input type="checkbox" name="remember" checked><span>Recordar la clave en este navegador</span></label>
+          <label class="consent"><input type="checkbox" name="remember" checked><span>Recordar en este navegador</span></label>
           <p class="field-error" data-login-error></p>
           <button class="btn btn-primary btn-lg btn-block" type="submit">Entrar al panel</button>
+          <button class="btn btn-secondary btn-block" type="button" data-reconfig hidden>Cambiar clave de GitHub o contraseña</button>
         </form>
 
-        <details class="adm-help">
+        <details class="adm-help" data-setup hidden>
           <summary>¿Cómo consigo la clave de acceso?</summary>
           <ol>
             <li>Entra en GitHub con la cuenta de la web y abre <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Settings → Developer settings → Fine-grained tokens</a>.</li>
@@ -54,9 +59,6 @@
             <li>Pulsa <em>Generate token</em>, cópiala y pégala aquí. Solo da acceso a esta web.</li>
           </ol>
         </details>
-
-        <div class="adm-or"><span>o</span></div>
-        <button class="btn btn-secondary btn-block" type="button" data-offline>Editar sin clave y descargar el archivo</button>
       </div>
     </section>
 
@@ -74,6 +76,6 @@
   </div>
   <div class="adm-toast" data-toast role="status" aria-live="polite"></div>
 
-  <script src="js/admin.js?v=2.2.0" defer></script>
+  <script src="js/admin.js?v=2.3.0" defer></script>
 </body>
 </html>
